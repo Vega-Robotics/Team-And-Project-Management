@@ -14,12 +14,22 @@ function createApp() {
   app.set('trust proxy', 1);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
-  const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim());
+  const allowedOrigins = env.CLIENT_URL
+    .split(',')
+    .map((url) => url.trim().replace(/\/+$/, '')); // removes trailing slashes
+
+  console.log('Allowed origins:', allowedOrigins);
+
   app.use(
     cors({
       origin: (origin, cb) => {
-        if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-        return cb(new Error('CORS origin not allowed'));
+        // Requests like Postman or direct browser visits have no origin
+        if (!origin || allowedOrigins.includes(origin)) {
+          return cb(null, true);
+        }
+
+        console.warn('Blocked by CORS:', origin);
+        return cb(null, false);
       },
       credentials: true,
       allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
